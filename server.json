@@ -7,12 +7,12 @@
     "url": "https://github.com/space-bacon/blackwindow-weave-mcp",
     "source": "github"
   },
-  "version": "0.1.2",
+  "version": "0.1.3",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "blackwindow-weave-mcp",
-      "version": "0.1.2",
+      "version": "0.1.3",
       "transport": {
         "type": "stdio"
       },
@@ -29,7 +29,7 @@
   ],
   "icons": [
     {
-      "src": "https://raw.githubusercontent.com/space-bacon/blackwindow-weave-mcp/v0.1.2/icon.png",
+      "src": "https://raw.githubusercontent.com/space-bacon/blackwindow-weave-mcp/v0.1.3/icon.png",
       "mimeType": "image/png",
       "sizes": [
         "256x256"
