@@ -66,6 +66,26 @@ for (const [n, q] of AT_ONCE) {
   const top = topFile((await a.call("weave_search", { query: q, k: 3 })).text);
   check(!!top && fs.readFileSync(top, "utf8").includes(n.note), `"${n.label}", written at once, is found`);
 }
+// Short notes and other scripts are searchable, and a day or a period finds what was kept in it.
+const SHORT = { label: "Key", note: "The staging key rotates on Mondays." }, JA = { label: "Kaigi", note: "会議は毎週火曜日の午前十時に始まります。" };
+for (const n of [SHORT, JA]) check((await a.call("weave_remember", n)).text.includes("(1 passage;"), `"${n.label}", a short note, is indexed`);
+check((await a.call("weave_search", { query: "when does the staging key rotate", k: 3 })).text.includes(SHORT.note), "a note under 60 characters is found");
+check((await a.call("weave_search", { query: "会議は何時に始まりますか", k: 3 })).text.includes(JA.note), "a Japanese note is found");
+const pad = (n) => String(n).padStart(2, "0"), dayOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const old = path.join(notes, "2026-03-05", "101500-boiler.md");
+fs.mkdirSync(path.dirname(old), { recursive: true });
+fs.writeFileSync(old, `# Boiler\n\nKept ${new Date(2026, 2, 5, 10, 15).toISOString()}\n\nThe boiler was serviced and the pressure valve replaced.\n`);
+await a.call("weave_folder", { path: notes });
+const today = dayOf(new Date()), hits = (t) => [...t.matchAll(/^\d+\. (\S+?):\d+-\d+/gm)].map((m) => m[1]);
+const march = await a.call("weave_search", { query: "what happened", k: 10, since: "2026-03-05", until: "2026-03-05" });
+check(hits(march.text).length === 1 && same(hits(march.text)[0], old), "one day finds that day's note alone");
+check(march.text.includes("[Boiler, kept 2026-03-05]"), "the passage shows the day it was kept");
+const recent = hits((await a.call("weave_search", { query: "boiler pressure valve", k: 24, since: today })).text);
+check(recent.length >= 7 && !recent.some((f) => same(f, old)), "since today leaves the older note and the code out");
+check(hits((await a.call("weave_search", { query: "boiler", until: "2026-03-04" })).text).length === 0, "a period with no notes finds none");
+check((await a.call("weave_search", { query: "boiler", since: "2026-02-30" })).isError, "a day that does not exist is refused");
+check((await a.call("weave_search", { query: "boiler", since: today, folder: path.join(root, "src") })).isError, "dates with a code folder are refused");
+check(allNotes().filter((f) => !same(f, old)).every((f) => path.basename(path.dirname(f)) === today), "notes are filed under this machine's own day");
 await a.client.close();
 
 // A second server on the same folders, with no weave_folder call: the notes are still there.

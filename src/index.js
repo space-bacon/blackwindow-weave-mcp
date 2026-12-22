@@ -12,9 +12,9 @@ import { z } from "zod";
 import { Embedder } from "./embed.js";
 import { keepNote } from "./memory.js";
 import { Store } from "./store.js";
-import { Weave, canon } from "./weave.js";
+import { DAY, Weave, canon } from "./weave.js";
 
-const VERSION = "0.1.3";
+const VERSION = "0.1.4";
 const ICON = `https://raw.githubusercontent.com/space-bacon/blackwindow-weave-mcp/v${VERSION}/icon.png`;
 const WAIT_MS = Number(process.env.BLACKWINDOW_WEAVE_WAIT_MS) || 25_000;
 const argv = process.argv.slice(2);
@@ -63,25 +63,29 @@ server.registerTool("weave_folder", {
   return text(`Wove ${r.folder}: ${r.files} files, ${r.passages} passages (${r.embedded} embedded now, ${r.reused} files unchanged, ${r.removed} removed) in ${r.secs.toFixed(1)} s.`);
 });
 
+const day = z.string().refine((s) => DAY.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().startsWith(s), "a day as YYYY-MM-DD");
+
 server.registerTool("weave_search", {
   title: "Search the weave",
-  description: "Search the woven folders and the notes kept with weave_remember, in plain language: where something is defined, handled, configured or explained, or what was decided earlier. Returns the nearest passages with their file, line range and centred-cosine score. Use it before grep when you do not know the identifier or file name.",
+  description: "Search the woven folders and the notes kept with weave_remember, in plain language: where something is defined, handled, configured or explained, or what was decided earlier. For notes from a day or a period, give since and until. Returns the nearest passages with their file, line range and centred-cosine score. Use it before grep when you do not know the identifier or file name.",
   inputSchema: {
     query: z.string().describe("What to find, in plain words or code"),
     k: z.number().int().min(1).max(24).optional().describe("How many passages (default 8)"),
     folder: z.string().optional().describe("Search only this woven folder"),
+    since: day.optional().describe("Only notes kept on or after this day, YYYY-MM-DD. Searches the kept notes alone"),
+    until: day.optional().describe("Only notes kept on or before this day, YYYY-MM-DD. The same day in since and until asks for one day"),
   },
   annotations: { readOnlyHint: true, openWorldHint: false },
-}, async ({ query, k, folder }) => {
-  const { hits, notes } = await weave.search(query, k || 8, folder);
-  if (!hits.length) return text("No passages matched.");
+}, async ({ query, k, folder, since, until }) => {
+  const { hits, notes } = await weave.search(query, k || 8, folder, { since, until });
+  if (!hits.length) return text(since || until ? `No notes were kept ${since === until ? `on ${since}` : [since && `from ${since}`, until && `to ${until}`].filter(Boolean).join(" ")}.` : "No passages matched.");
   const body = hits.map((h, i) => `${i + 1}. ${h.path}:${h.start}-${h.end}${h.label ? ` (${h.label})` : ""}  score ${h.score.toFixed(3)}\n${h.text}`).join("\n\n");
   return text((notes.length ? `Note: ${notes.join("; ")}\n\n` : "") + body);
 });
 
 server.registerTool("weave_remember", {
   title: "Keep a note",
-  description: "Keep a note that later searches can find: a decision, a fact the user gave you, a preference, or the question and answer of a turn worth keeping, written as \"Q: ... A: ...\". It is written as a Markdown file on this machine, readable by this user only, and indexed at once; weave_search then returns it next to the code. Write full sentences with the names and dates a later reader needs: a search matches meaning, not the day the note was kept.",
+  description: "Keep a note that later searches can find: a decision, a fact the user gave you, a preference, or the question and answer of a turn worth keeping, written as \"Q: ... A: ...\". It is written as a Markdown file on this machine, readable by this user only, and indexed at once; weave_search then returns it next to the code. Write full sentences with the names and dates a later reader needs: a search matches meaning. Notes are filed by the day they are kept, and weave_search's since and until ask for those days.",
   inputSchema: {
     note: z.string().min(1).max(100_000).describe("The note, in full sentences"),
     label: z.string().max(80).optional().describe("A short title"),

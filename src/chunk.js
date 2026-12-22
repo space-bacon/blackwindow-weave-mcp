@@ -1,6 +1,8 @@
 // Passages as Black Window's engine cuts them (engine/index.html, chunkCode and chunkText), so the reader sees the
 // shapes it was measured on. Each passage also keeps the line range it came from, which the engine does not need.
 
+import { localDay } from "./memory.js";
+
 const DEF = /^\s*(?:export\s+|pub(?:\([^)]*\))?\s+|static\s+|async\s+|default\s+|abstract\s+|private\s+|public\s+|protected\s+|final\s+)*(?:def|fn|func|function|class|struct|enum|impl|trait|interface|type|const|let|var|module|package|proc|sub|macro_rules!|@\w+)\b\s*([A-Za-z_$][\w$]*)?|^\s*([A-Za-z_$][\w$.]*)\s*(?:=\s*(?:async\s*)?(?:\([^)]*\)|[\w$]+)\s*=>|\([^)]*\)\s*(?::[^{]*)?\{\s*$)/;
 
 /** Source code: blank-line blocks packed into windows of about `target` characters, cut at line ends, each labelled
@@ -72,6 +74,28 @@ export function chunkText(text, name = "", target = 420) {
     for (const s of pieces) { if (c && c.length + s.length > target) { out.push({ text: pre + c, label: b.section, start: b.start, end: b.end }); c = s; } else c = c ? c + " " + s : s; }
     if (c.length >= 60) out.push({ text: pre + c, label: b.section, start: b.start, end: b.end });
   }
+  return out;
+}
+
+/** A kept note (src/memory.js): every line of it, however short and in whatever script, packed to about `target`
+ *  characters under its title and the day it was kept. chunkText drops paragraphs under 60 characters. */
+export function chunkNote(text, target = 600) {
+  const lines = text.replace(/\r/g, "").split("\n"), title = (lines[0] || "").replace(/^#\s*/, "").trim();
+  const day = (lines[2] || "").match(/^Kept (\S+)/), kept = day && !Number.isNaN(Date.parse(day[1])) ? localDay(new Date(day[1])) : "";
+  const pre = `[${title}${kept ? `, kept ${kept}` : ""}] `, out = [];
+  let cur = "", start = 0, end = 0;
+  const flush = () => { if (cur.trim()) out.push({ text: pre + cur.trim(), label: title, start, end }); cur = ""; };
+  for (let i = kept ? 3 : 1; i < lines.length; i++) {
+    for (let l = lines[i].trim(); l;) {
+      let cut = l.length;
+      if (cut > target) { cut = l.lastIndexOf(" ", target); if (cut < target / 2) cut = target; }
+      const piece = l.slice(0, cut); l = l.slice(cut).trim();
+      if (cur && cur.length + piece.length > target) flush();
+      if (!cur) start = i + 1;
+      cur += (cur ? "\n" : "") + piece; end = i + 1;
+    }
+  }
+  flush();
   return out;
 }
 

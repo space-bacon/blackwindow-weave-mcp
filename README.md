@@ -20,7 +20,7 @@ Install it once from a terminal, before adding it to a client. This installs the
 the version once the runtime has loaded:
 
 ```sh
-npx -y blackwindow-weave-mcp@0.1.3 --version
+npx -y blackwindow-weave-mcp@0.1.4 --version
 ```
 
 On GitHub's hosted runners, from an empty npm cache, this first install took 7 to 13 s on Linux and macOS and 55 to
@@ -36,7 +36,7 @@ On Linux x64, ONNX Runtime also downloads 236 MB of CUDA libraries during the in
 never loads them, so you can skip them:
 
 ```sh
-ONNXRUNTIME_NODE_INSTALL=skip npx -y blackwindow-weave-mcp@0.1.3 --version
+ONNXRUNTIME_NODE_INSTALL=skip npx -y blackwindow-weave-mcp@0.1.4 --version
 ```
 
 ## Add it to a client
@@ -46,7 +46,7 @@ ONNXRUNTIME_NODE_INSTALL=skip npx -y blackwindow-weave-mcp@0.1.3 --version
 Claude Code:
 
 ```sh
-claude mcp add weave -- npx -y blackwindow-weave-mcp@0.1.3 --folder /path/to/your/repo
+claude mcp add weave -- npx -y blackwindow-weave-mcp@0.1.4 --folder /path/to/your/repo
 ```
 
 VS Code, in `.vscode/mcp.json`:
@@ -54,7 +54,7 @@ VS Code, in `.vscode/mcp.json`:
 ```json
 {
   "servers": {
-    "weave": { "type": "stdio", "command": "npx", "args": ["-y", "blackwindow-weave-mcp@0.1.3", "--folder", "${workspaceFolder}"] }
+    "weave": { "type": "stdio", "command": "npx", "args": ["-y", "blackwindow-weave-mcp@0.1.4", "--folder", "${workspaceFolder}"] }
   }
 }
 ```
@@ -64,7 +64,7 @@ Cursor, Claude Desktop, Windsurf and most other clients:
 ```json
 {
   "mcpServers": {
-    "weave": { "command": "npx", "args": ["-y", "blackwindow-weave-mcp@0.1.3", "--folder", "/path/to/your/repo"] }
+    "weave": { "command": "npx", "args": ["-y", "blackwindow-weave-mcp@0.1.4", "--folder", "/path/to/your/repo"] }
   }
 }
 ```
@@ -74,7 +74,7 @@ Cursor, Claude Desktop, Windsurf and most other clients:
 On Windows `npx` is a batch file, which a client can only start through `cmd /c`. Claude Code:
 
 ```sh
-claude mcp add weave -- cmd /c npx -y blackwindow-weave-mcp@0.1.3 --folder C:\path\to\your\repo
+claude mcp add weave -- cmd /c npx -y blackwindow-weave-mcp@0.1.4 --folder C:\path\to\your\repo
 ```
 
 Cursor, Claude Desktop, Windsurf and most other clients:
@@ -82,7 +82,7 @@ Cursor, Claude Desktop, Windsurf and most other clients:
 ```json
 {
   "mcpServers": {
-    "weave": { "command": "cmd", "args": ["/c", "npx", "-y", "blackwindow-weave-mcp@0.1.3", "--folder", "C:/path/to/your/repo"] }
+    "weave": { "command": "cmd", "args": ["/c", "npx", "-y", "blackwindow-weave-mcp@0.1.4", "--folder", "C:/path/to/your/repo"] }
   }
 }
 ```
@@ -91,9 +91,9 @@ In VS Code the same `command` and `args` go under `servers` in `.vscode/mcp.json
 
 ### Installed globally
 
-`npm install -g blackwindow-weave-mcp@0.1.3` installs a `blackwindow-weave-mcp` command, which a client can start
+`npm install -g blackwindow-weave-mcp@0.1.4` installs a `blackwindow-weave-mcp` command, which a client can start
 directly (`cmd /c blackwindow-weave-mcp` on Windows). To run from this repository instead of npm, replace
-`blackwindow-weave-mcp@0.1.3` in the arguments with `github:space-bacon/blackwindow-weave-mcp`.
+`blackwindow-weave-mcp@0.1.4` in the arguments with `github:space-bacon/blackwindow-weave-mcp`.
 
 | option | meaning |
 | --- | --- |
@@ -128,7 +128,7 @@ configuration.
 | tool | what it does |
 | --- | --- |
 | `weave_folder` | Index a folder, or bring its index up to date. Only files whose size or modification time changed are read again. A run longer than 25 s returns at once and continues in the background. |
-| `weave_search` | The passages nearest a plain-language or code query, with file, line range and score. Searches the folders woven in this session and the kept notes, or every woven folder if none was, or one folder when asked. |
+| `weave_search` | The passages nearest a plain-language or code query, with file, line range and score. Searches the folders woven in this session and the kept notes, or every woven folder if none was, or one folder when asked. `since` and `until` search the notes kept in those days. |
 | `weave_remember` | Keep a note: a decision, a fact, a preference, or the question and answer of a turn. It is written as a Markdown file on this machine and indexed before the call returns. |
 | `weave_list` | The woven folders with their file and passage counts, and any weave still running. The notes folder is marked. |
 | `weave_forget` | Delete a folder's index. The folder's files are not touched. |
@@ -144,7 +144,9 @@ finds them again.
 The notes folder is `~/.local/share/blackwindow-weave/memory` (`$XDG_DATA_HOME/blackwindow-weave/memory`; on Windows
 `%USERPROFILE%\.local\share\blackwindow-weave\memory`), or what `--memory` or `BLACKWINDOW_WEAVE_MEMORY` names. It is
 outside the cache, because the cache holds what can be rebuilt and a note cannot be. Nothing leaves the machine. To
-forget a note, delete its file; the next search brings the index up to date. `weave_forget` on the notes folder deletes
+find what was kept on a day or in a period, `weave_search` takes `since` and `until` as `YYYY-MM-DD` and then searches the
+notes alone; days are this machine's own calendar days. To forget a note, delete its file; the next search brings the
+index up to date. `weave_forget` on the notes folder deletes
 only its index.
 
 What it does not do: the server cannot see the conversation, so it keeps a turn only when the client's model calls

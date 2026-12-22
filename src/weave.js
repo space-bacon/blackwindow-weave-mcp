@@ -1,9 +1,10 @@
 import fs from "node:fs";
 import path from "node:path";
-import { chunk } from "./chunk.js";
+import { chunk, chunkNote } from "./chunk.js";
 import { MODEL } from "./embed.js";
 import { listFiles, readText } from "./files.js";
 
+export const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const REFRESH_MS = 30_000, REFRESH_MAX_FILES = 200;
 const concat = (parts, n) => { const out = new Float32Array(n); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out; };
 
@@ -65,7 +66,7 @@ export class Weave {
     if (prev && !todo.length && !removed) return { folder, files: files.length, passages: prev.passages.length, embedded: 0, reused: files.length, removed: 0, secs: (Date.now() - t0) / 1000 };
     if (todo.length > maxChanged) return { folder, skipped: `${todo.length} files changed; call weave_folder to re-index` };
     const pending = [];
-    for (const f of todo) { const text = readText(folder, f.rel); if (text != null) pending.push({ ...f, chunks: chunk(text, f.rel) }); }
+    for (const f of todo) { const text = readText(folder, f.rel); if (text != null) pending.push({ ...f, chunks: folder === this.memory ? chunkNote(text) : chunk(text, f.rel) }); }
     // Batches are cut from the passages in length order, so a batch pads to a length close to its own.
     const flat = pending.flatMap((p) => p.chunks), order = flat.map((_, i) => i).sort((a, b) => flat[a].text.length - flat[b].text.length);
     let dim = d0, done = 0, fresh = null;
@@ -92,7 +93,11 @@ export class Weave {
   /** The k passages nearest the query by centred cosine, over one woven folder, or else the folders woven or named
    *  in this session and the kept notes, or else every woven folder. Folders not checked in the last 30 s are brought up to
    *  date first when fewer than 200 of their files changed. */
-  async search(query, k = 8, folder) {
+  async search(query, k = 8, folder, { since, until } = {}) {
+    const dated = !!(since || until);
+    if (dated && folder && canon(folder) !== this.memory) throw new Error("since and until apply to kept notes; leave folder out, or name the notes folder");
+    if (dated && !this.store.folders().some((f) => f.folder === this.memory)) throw new Error("no notes are kept yet");
+    if (dated) folder = this.memory;
     const all = this.store.folders().map((f) => f.folder), mine = all.filter((f) => this.scope.has(f));
     const targets = folder ? [canon(folder)] : mine.length ? mine : all;
     if (!folder && this.memory && all.includes(this.memory) && !targets.includes(this.memory)) targets.push(this.memory);
@@ -112,6 +117,7 @@ export class Weave {
       const x = this.get(f); if (!x || x.manifest.dim !== d) continue;
       const n = x.passages.length, R = x.rows;
       for (let i = 0; i < n; i++) {
+        if (dated) { const day = x.passages[i].file.slice(0, 10); if (!DAY.test(day) || (since && day < since) || (until && day > until)) continue; }
         let s = 0; const o = i * d;
         for (let j = 0; j < d; j++) s += q[j] * R[o + j];
         if (top.length < k || s > top[top.length - 1].score) {

@@ -3,10 +3,15 @@ import path from "node:path";
 
 const slug = (s) => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48);
 
+const two = (n) => String(n).padStart(2, "0");
+
+/** A date as this machine's own calendar day, YYYY-MM-DD: a note kept in the evening belongs to that evening. */
+export const localDay = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+
 /** Write one note as <dir>/<day>/<time>-<label>.md, readable by this user only, and return its path and its path
  *  relative to <dir>. The file name is built from the label's letters and digits alone, so a label cannot leave <dir>. */
 export function keepNote(dir, { note, label }, now = new Date()) {
-  const iso = now.toISOString(), day = iso.slice(0, 10), time = iso.slice(11, 19).replace(/:/g, "");
+  const iso = now.toISOString(), day = localDay(now), time = two(now.getHours()) + two(now.getMinutes()) + two(now.getSeconds());
   const title = (label || "").replace(/\s+/g, " ").trim() || "Note";
   const folder = path.join(dir, day);
   fs.mkdirSync(folder, { recursive: true, mode: 0o700 });
