@@ -14,7 +14,7 @@ import { keepNote } from "./memory.js";
 import { Store } from "./store.js";
 import { Weave, canon } from "./weave.js";
 
-const VERSION = "0.1.2";
+const VERSION = "0.1.3";
 const ICON = `https://raw.githubusercontent.com/space-bacon/blackwindow-weave-mcp/v${VERSION}/icon.png`;
 const WAIT_MS = Number(process.env.BLACKWINDOW_WEAVE_WAIT_MS) || 25_000;
 const argv = process.argv.slice(2);
