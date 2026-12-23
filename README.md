@@ -7,6 +7,9 @@ with file paths, line ranges and the passages themselves. It also keeps notes: a
 conversation settled with `weave_remember`, and the same search returns those notes beside the code (see
 [Notes and conversation history](#notes-and-conversation-history)).
 
+**Sunstone Memory, our hosted service built on the same encoder, tied for 3rd of 11 commercial products on two coding
+measures of the [Agent Memory Leaderboard](#agent-memory-leaderboard)'s second edition.**
+
 The only network requests are to huggingface.co on the first run: six requests, which leave five files, 133,752,819
 bytes, in the cache. With the files cached, a run makes none.
 
@@ -168,6 +171,25 @@ Embedding runs at about 68 passages a second on that machine, so a repository of
 half minutes the first time. Those figures are one run each on one machine. The smoke test's three questions about this
 package's own source each return the expected file first; they are a check that the pieces are wired together, not a
 measure of retrieval quality. For retrieval quality see the [model card](https://huggingface.co/RiverRider/motherlode-code-small-en-v0.1).
+
+## Agent Memory Leaderboard
+
+Sunstone Memory, our entry in the second edition of the [Agent Memory Leaderboard](https://agentmemoryleaderboard.ai/)
+(published 2026-11-19), **tied for 3rd of 11 commercial products** on two coding measures:
+
+| coding measure | resolved | place |
+| --- | --- | --- |
+| All tasks, with noisy memory (150 tasks) | 59.33% | tied 3rd, with two others |
+| Bug fixes, with relevant memory (99 tasks) | 52.53% | tied 3rd, with one other |
+
+Over the whole commercial coding board it placed 4th of 11, at 57.67%. The entry was a hosted
+service, version 0.1.0, closed on 2026-12-22. It used the same encoder and centring as this server and added a BM25 word
+ranking that this server does not have, so this is a result for that service and not a test of this package.
+
+<p>
+  <img src="https://raw.githubusercontent.com/space-bacon/blackwindow-weave-mcp/main/assets/aml-cycle2-coding-noisy-resolved.png" width="360" alt="Official Agent Memory Leaderboard graphic, second edition, commercial products, coding track, total resolve rate with noisy memory: MemoraX 68.67%, atlas-harness 63.33%, then lian-shan, Sunstone Memory and MemBraince tied 3rd at 59.33%">
+  <img src="https://raw.githubusercontent.com/space-bacon/blackwindow-weave-mcp/main/assets/aml-cycle2-coding-relevant-bugfix.png" width="360" alt="Official Agent Memory Leaderboard graphic, second edition, commercial products, coding track, bug fixes with relevant memory: MemoraX 65.66%, atlas-harness 58.59%, then Sunstone Memory and Shiliu AI Memory Base V0.9 tied 3rd at 52.53%">
+</p>
 
 ## How it works
 
