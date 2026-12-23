@@ -1,5 +1,7 @@
 # blackwindow-weave-mcp
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-space-bacon-blackwindow-weave-mcp-6004520c/badge.svg)](https://www.tensorblock.co/mcp/servers/github-space-bacon-blackwindow-weave-mcp-6004520c)
+
 Semantic search over the folders on your machine, for any MCP client. The server cuts source code and documentation into
 passages, embeds them with [Motherlode](https://huggingface.co/RiverRider/motherlode-code-small-en-v0.1), a 33M-parameter
 code-search encoder, on your CPU, and answers questions such as "where is a pairing line parsed into url, key and name"
